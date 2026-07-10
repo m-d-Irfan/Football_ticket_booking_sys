@@ -104,6 +104,7 @@ erDiagram
 | 102 | Man City vs Liverpool | Premier League | 120.00 | Selling Fast |
 | 103 | Bayern Munich vs PSG | Champions League | 130.00 | Available |
 | 104 | AC Milan vs Inter Milan | Serie A | 90.00 | Sold Out |
+| 105 | Juventus vs Roma | Serie A | 80.00 | Available |
 
 ### 3.3 Bookings Data
 | `booking_id` | `user_id` | `match_id` | `seat_number` | `payment_status` | `total_cost` |
@@ -118,11 +119,10 @@ erDiagram
 
 ## 4. SQL Queries & Requirements Analysis
 
-The `QUERY.sql` file contains the queries answering the five distinct assignment requirements:
+The `QUERY.sql` file contains the queries answering the seven database requirements:
 
 ### **Query 1: Available Champions League Matches**
 *   **Objective:** Retrieve all upcoming football matches belonging to the 'Champions League' where the match status is 'Available'.
-*   **Logic:** Simple filter querying the `Matches` table using `WHERE` clauses for tournament and status.
 *   **SQL Statement:**
     ```sql
     SELECT match_id, fixture, base_ticket_price
@@ -133,7 +133,6 @@ The `QUERY.sql` file contains the queries answering the five distinct assignment
 
 ### **Query 2: Case-Insensitive User Search**
 *   **Objective:** Search for all users whose full names start with 'Tanvir' or contain 'Haque' (case-insensitive).
-*   **Logic:** Filter the `Users` table using PostgreSQL's case-insensitive matching operator `ILIKE` with wildcards (`%`).
 *   **SQL Statement:**
     ```sql
     SELECT user_id, full_name, email
@@ -144,7 +143,6 @@ The `QUERY.sql` file contains the queries answering the five distinct assignment
 
 ### **Query 3: Handle NULL Payment Status**
 *   **Objective:** Retrieve all booking records where the payment status is missing (`NULL`), replacing the empty result with the text `'Action Required'`.
-*   **Logic:** Substitute the `NULL` value using `COALESCE(payment_status, 'Action Required')` and alias the result as `systematic_status`. Filter using `IS NULL`.
 *   **SQL Statement:**
     ```sql
     SELECT booking_id, user_id, match_id,
@@ -154,11 +152,10 @@ The `QUERY.sql` file contains the queries answering the five distinct assignment
     ```
 
 ### **Query 4: Join Bookings, Users, and Matches**
-*   **Objective:** Retrieve match booking details showing user name, fixture, tournament category, seat number, and booking status.
-*   **Logic:** Perform `INNER JOIN` operations to fetch related records from `Users` and `Matches` based on reference foreign keys.
+*   **Objective:** Retrieve match booking details along with the User's full name and the scheduled Match fixture teams.
 *   **SQL Statement:**
     ```sql
-    SELECT b.booking_id, u.full_name, m.fixture, m.tournament_category, b.seat_number, b.payment_status
+    SELECT b.booking_id, u.full_name, m.fixture, b.total_cost
     FROM Bookings b
     INNER JOIN Users u ON b.user_id = u.user_id
     INNER JOIN Matches m ON b.match_id = m.match_id;
@@ -166,10 +163,28 @@ The `QUERY.sql` file contains the queries answering the five distinct assignment
 
 ### **Query 5: Comprehensive User Bookings List**
 *   **Objective:** Display a comprehensive list of all users and their booking IDs, ensuring that fans who have never bought a ticket are still listed.
-*   **Logic:** Perform a `LEFT JOIN` starting from the `Users` table, which ensures that even users who have no corresponding booking records (e.g. `Jannat Ara`) are included in the results with a `NULL` booking ID.
 *   **SQL Statement:**
     ```sql
     SELECT u.user_id, u.full_name, b.booking_id
     FROM Users u
     LEFT JOIN Bookings b ON u.user_id = b.user_id;
+    ```
+
+### **Query 6: Filter Bookings Above Average Cost**
+*   **Objective:** Find all ticket bookings where the total cost is strictly higher than the average cost of all ticket bookings.
+*   **SQL Statement:**
+    ```sql
+    SELECT booking_id, match_id, total_cost
+    FROM Bookings
+    WHERE total_cost > (SELECT AVG(total_cost) FROM Bookings);
+    ```
+
+### **Query 7: Premium Matches Paging & Sorting**
+*   **Objective:** Retrieve the top 2 most expensive matches sorted by base ticket price, skipping the absolute highest premium match.
+*   **SQL Statement:**
+    ```sql
+    SELECT match_id, fixture, base_ticket_price
+    FROM Matches
+    ORDER BY base_ticket_price DESC
+    LIMIT 2 OFFSET 1;
     ```
