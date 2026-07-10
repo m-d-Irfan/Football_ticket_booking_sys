@@ -54,7 +54,7 @@ The database schema models the following relationships:
 ### Mermaid ERD Visualization
 Below is the ERD representation with primary/foreign keys and constraint notations:
 
-```mermaid
+```
 erDiagram
     Users ||--o{ Bookings : "places"
     Matches ||--o{ Bookings : "has"
